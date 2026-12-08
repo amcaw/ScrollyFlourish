@@ -1,142 +1,203 @@
 <script lang="ts">
+	// Inspired by:
+	// - https://www.linkedin.com/pulse/so-you-want-code-data-story-kontinentalist/
+	// - https://www.newline.co/courses/better-data-visualizations-with-svelte
+	// - https://github.com/jsonkao/svelte-scrollama
 
-//Inspired by https://www.linkedin.com/pulse/so-you-want-code-data-story-kontinentalist/
-//And by this https://www.newline.co/courses/better-data-visualizations-with-svelte
-//And also by this https://github.com/jsonkao/svelte-scrollama
+	import type { Snippet } from 'svelte';
+	import { dev } from '$app/environment';
 
-import { onMount, onDestroy } from 'svelte';
+	let {
+		flourishID = 3279466,
+		steps = ['First step', 'Second step', 'Third step'],
+		title = 'Visualisation Flourish',
+		interactive = false
+	}: {
+		flourishID?: number;
+		steps?: (string | Snippet)[];
+		title?: string;
+		interactive?: boolean;
+	} = $props();
 
-  let { flourishID = 3279466 }: { flourishID?: number } = $props();
+	let activeStepIndex = $state(0);
+	let scrollyRef: HTMLElement;
+	let iframe: HTMLIFrameElement;
+	let loadedStory: number | undefined;
 
-  let activeStepIndex = $state(0);
-  let observer: IntersectionObserver;
-  let scrollyRef: HTMLElement;
+	$effect(() => {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) {
+						activeStepIndex = Number((entry.target as HTMLElement).dataset.step);
+					}
+				}
+			},
+			{ rootMargin: '-50% 0px -50% 0px', threshold: 0 }
+		);
 
-  let stepsData = [
-    { "text": "First <mark>step</mark> text" },
-    { "text": "Second step text" },
-    { "text": "Third step text" },
-    ];
+		scrollyRef.querySelectorAll('.step').forEach((el) => observer.observe(el));
+		return () => observer.disconnect();
+	});
 
-  onMount(() => {
-    observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        const { target, isIntersecting } = entry;
-        const index = Array.from(scrollyRef.querySelectorAll('.step')).indexOf(target);
-        if (isIntersecting && index !== activeStepIndex) {
-          activeStepIndex = index;
-        }
-      });
-    }, { threshold: 0.5 });
+	$effect(() => {
+		const target = `https://flo.uri.sh/story/${flourishID}/embed#slide-${activeStepIndex}`;
 
-    const stepElements = scrollyRef.querySelectorAll('.step');
-    stepElements.forEach(el => observer.observe(el));
-  });
+		if (loadedStory !== flourishID) {
+			iframe.src = target;
+			loadedStory = flourishID;
+			return;
+		}
 
-  onDestroy(() => {
-    observer?.disconnect();
-  });
+		try {
+			iframe.contentWindow!.location.replace(target);
+		} catch {
+			iframe.src = target;
+		}
+	});
+
+	$effect(() => {
+		if (!dev) return;
+		const expected = steps.length;
+
+		fetch(`/flourish-proxy/story/${flourishID}/embed`)
+			.then((response) => (response.ok ? response.text() : Promise.reject()))
+			.then((html) => {
+				const slides = html.split('new Flourish.Slide(').length - 1;
+				if (slides > 0 && slides !== expected) {
+					console.warn(
+						`[Scrolly] La story Flourish ${flourishID} a ${slides} diapositives, mais ${expected} étapes ont été fournies.`
+					);
+				}
+			})
+			.catch(() => {});
+	});
 </script>
 
-
+<svelte:head>
+	<link rel="preconnect" href="https://flo.uri.sh" />
+	<link rel="preconnect" href="https://public.flourish.studio" />
+</svelte:head>
 
 <section bind:this={scrollyRef} class="section-container">
+	<div class="foreground">
+		{#each steps as step, index}
+			<div class="step" data-step={index}>
+				<div class="step-content">
+					{#if typeof step === 'string'}
+						<p>{@html step}</p>
+					{:else}
+						{@render step()}
+					{/if}
+				</div>
+			</div>
+		{/each}
+	</div>
 
-  <div class="foreground">
-    {#each stepsData as { text }, index}
-      <div class="step" data-step={index}>
-        <div class="step-content">
-          <p>{@html text}</p>
-        </div>
-      </div>
-    {/each}
-  </div>
-
-  <div class="sticky-background">
-      <iframe src={`https://flo.uri.sh/story/${flourishID}/embed#slide-${activeStepIndex}`} title="Interactive or visual content" class="flourish-embed" frameborder="0" scrolling="no" style="width:100%;height:100vh;pointer-events:none;"></iframe>
-  </div>
-
+	<div class="sticky-background">
+		<iframe
+			bind:this={iframe}
+			{title}
+			class="flourish-embed"
+			class:interactive
+			loading="lazy"
+			frameborder="0"
+			scrolling="no"
+		></iframe>
+	</div>
 </section>
-
-
 
 <style>
 	* {
 		box-sizing: border-box;
 	}
+
 	.section-container {
-    margin-top: 1em;
-    text-align: center;
-    transition: background 100ms;
-    display: flex;
-    flex-direction: row;
+		margin-top: 1em;
+		display: flex;
+		flex-direction: row;
+	}
 
-  }
+	.sticky-background {
+		position: sticky;
+		top: 0;
+		height: 100vh;
+		height: 100svh;
+		flex: 0 1 60%;
+		overflow: hidden;
+		z-index: 1;
+	}
 
-  .sticky-background {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    flex: 0 1 60%;
-    overflow: hidden;
-    z-index: 1;
-  }
+	.flourish-embed {
+		display: block;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
 
-  .foreground {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex: 0 1 40%;
-    pointer-events: none;
-  }
+	.foreground {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		flex: 0 1 40%;
+		pointer-events: none;
+	}
 
-  .step {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 20px;
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    margin-bottom: 100vh;
-  }
+	.step {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		padding: 20px;
+		position: relative;
+		z-index: 2;
+		width: 100%;
+		margin-bottom: 100vh;
+	}
 
-  .step:first-child {
-    margin-top: 40vh;
-  }
+	.step:first-child {
+		margin-top: 40vh;
+	}
 
-  .step:last-child {
-    margin-bottom: 0;
-    padding-bottom: 100vh;
-  }
+	.step:last-child {
+		margin-bottom: 0;
+		padding-bottom: 100vh;
+	}
 
-  .step-content {
-    background-color: rgba(245, 245, 245, 0.8);
+	.step-content {
+		background-color: rgba(245, 245, 245, 0.8);
 		box-shadow: 1px 1px 10px rgba(0, 0, 0, 0.2);
-    color: black;
-    border-radius: 10px;
-    padding: 0.5rem 1rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    z-index: 10;
-    font-size: 1rem;
-    text-align: left;
-    width: 100%;
-    max-width: 500px;
-    margin: auto;
-    pointer-events: auto;
-  }
+		color: black;
+		border-radius: 10px;
+		padding: 0.5rem 1rem;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		z-index: 10;
+		font-size: 1rem;
+		text-align: left;
+		width: 100%;
+		max-width: 500px;
+		margin: auto;
+		pointer-events: auto;
+	}
 
-  @media screen and (max-width: 768px) {
-    .section-container {
-      flex-direction: column-reverse;
-    }
-    .sticky-background, .foreground {
-      width: 100%;
-    }
-    .foreground {
-      margin-top: -80vh;
-    }
-  }
+	@media screen and (min-width: 769px) {
+		.flourish-embed.interactive {
+			pointer-events: auto;
+		}
+	}
+
+	@media screen and (max-width: 768px) {
+		.section-container {
+			flex-direction: column-reverse;
+		}
+		.sticky-background,
+		.foreground {
+			width: 100%;
+		}
+		.foreground {
+			margin-top: -80vh;
+			margin-top: -80svh;
+		}
+	}
 </style>
