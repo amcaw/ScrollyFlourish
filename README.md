@@ -186,46 +186,6 @@ Deux pages permettent de tester le composant sans toucher à l'article :
 Ces pages utilisent les étapes par défaut du composant ; elles servent uniquement
 à vérifier le rendu d'une story avant de l'intégrer dans votre article.
 
-### La page `/exemple`
-
-[`src/routes/exemple/+page.svelte`](src/routes/exemple/+page.svelte) présente
-trois histoires complètes, avec des étapes rédigées en français et des
-**données entièrement fictives**. Les trois visualisations existent déjà dans
-Flourish ; il reste à créer une story pour chacune (Flourish → *New story*),
-avec une diapositive par étape, dans l'ordre ci-dessous, puis à copier l'ID de
-la story dans le champ `storyID` correspondant. Tant que `storyID` vaut `null`,
-la page affiche un encadré à la place du scrollytelling.
-
-**1. Course de barres** — [visualisation 31185093](https://app.flourish.studio/visualisation/31185093/edit)
-
-| Diapo | Réglage à capturer                                             |
-| ----- | -------------------------------------------------------------- |
-| 1     | Timeline sur 1980                                              |
-| 2     | Timeline sur 2000                                              |
-| 3     | Timeline sur 2010                                              |
-| 4     | Timeline sur 2014, *No. bars* = 5 (zoom sur le haut du classement) |
-| 5     | Timeline sur 2025, *No. bars* = 10                             |
-
-**2. Carte de flux** — [visualisation 31185094](https://app.flourish.studio/visualisation/31185094/edit)
-
-| Diapo | Réglage à capturer                                              |
-| ----- | --------------------------------------------------------------- |
-| 1     | Tous les flux, vue Europe                                       |
-| 2     | Filtre « Est → Ouest »                                          |
-| 3     | Filtre « Sud → Nord »                                           |
-| 4     | Filtre « Vers Bruxelles », carte recadrée sur le Benelux        |
-| 5     | Filtre « Retours & retraites », vue Europe                      |
-
-**3. Nuage de points animé** — [visualisation 31185095](https://app.flourish.studio/visualisation/31185095/edit)
-
-| Diapo | Réglage à capturer                                              |
-| ----- | --------------------------------------------------------------- |
-| 1     | Curseur sur 1980                                                |
-| 2     | Curseur sur 2000, Asie mise en évidence                         |
-| 3     | Curseur sur 2025, Afrique mise en évidence                      |
-| 4     | Curseur sur 2025, aucune mise en évidence                       |
-| 5     | Curseur sur 2025, Vietnam mis en évidence avec son étiquette    |
-
 ---
 
 ## Personnaliser l'apparence
