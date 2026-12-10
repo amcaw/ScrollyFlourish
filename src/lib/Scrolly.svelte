@@ -193,6 +193,7 @@
 		}
 		.sticky-background,
 		.foreground {
+			flex: none;
 			width: 100%;
 		}
 		.foreground {
